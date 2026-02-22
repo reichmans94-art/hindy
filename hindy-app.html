@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hindy — The Frum Smart Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --deep-gold: #8b6914;
+    --cream: #fdf6e3;
+    --parchment: #f0e6c8;
+    --brown: #3d2b1f;
+    --dark-brown: #1a0f0a;
+    --burgundy: #6b1a2a;
+    --shadow: rgba(61,43,31,0.18);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark-brown);
+    min-height: 100vh;
+    font-family: 'Lora', Georgia, serif;
+    color: var(--brown);
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      repeating-linear-gradient(45deg, transparent, transparent 40px, rgba(201,168,76,0.03) 40px, rgba(201,168,76,0.03) 41px),
+      repeating-linear-gradient(-45deg, transparent, transparent 40px, rgba(201,168,76,0.03) 40px, rgba(201,168,76,0.03) 41px),
+      radial-gradient(ellipse at 20% 50%, rgba(107,26,42,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 50%, rgba(26,92,92,0.12) 0%, transparent 60%),
+      #1a0f0a;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .header { text-align: center; margin-bottom: 20px; padding-top: 24px; }
+
+  .logo-text {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 10vw, 5rem);
+    font-weight: 700;
+    color: var(--gold);
+    text-shadow: 0 0 40px rgba(201,168,76,0.4), 2px 2px 0 var(--deep-gold);
+    letter-spacing: 4px;
+    line-height: 1;
+    animation: shimmer 3s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    0%,100% { text-shadow: 0 0 40px rgba(201,168,76,0.4), 2px 2px 0 var(--deep-gold); }
+    50%      { text-shadow: 0 0 70px rgba(201,168,76,0.75), 2px 2px 0 var(--deep-gold); }
+  }
+
+  .tagline {
+    color: var(--parchment); font-style: italic;
+    font-size: 0.88rem; margin-top: 6px; opacity: 0.72; letter-spacing: 1px;
+  }
+
+  .decorative-line {
+    width: 200px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 10px auto;
+  }
+
+  /* HTTPS / mic warning banner */
+  #infoBanner {
+    display: none;
+    width: 100%;
+    background: rgba(107,26,42,0.8);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 10px;
+    padding: 10px 16px;
+    color: var(--parchment);
+    font-size: 0.8rem;
+    text-align: center;
+    margin-bottom: 12px;
+    line-height: 1.55;
+  }
+  #infoBanner strong { color: var(--gold); }
+
+  /* Device */
+  .device-wrap { position: relative; margin: 6px 0; }
+
+  .device {
+    width: 150px; height: 248px;
+    background: linear-gradient(160deg, #2a1a10, #1a0d07);
+    border-radius: 24px;
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 40px rgba(201,168,76,0.2), inset 0 1px 0 rgba(255,255,255,0.06);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 10px; position: relative; overflow: hidden;
+    cursor: pointer; transition: transform 0.2s;
+  }
+  .device:hover { transform: scale(1.02); }
+  .device::before {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(201,168,76,0.015) 3px, rgba(201,168,76,0.015) 4px);
+    pointer-events: none;
+  }
+
+  .device-face {
+    width: 68px; height: 68px; border-radius: 50%;
+    border: 2px solid var(--gold);
+    background: radial-gradient(circle at 40% 35%, #c4956a, #7a4a2a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; box-shadow: 0 0 20px rgba(201,168,76,0.25);
+    position: relative; overflow: hidden;
+  }
+  .wig {
+    position: absolute; top: -8px; left: -8px; right: -8px; height: 55%;
+    background: linear-gradient(160deg, #2a1a0a, #4a2e10, #3a2010);
+    border-radius: 50% 50% 30% 30%; z-index: 2;
+  }
+  .face-emoji { position: relative; z-index: 3; margin-top: 12px; font-size: 26px; }
+
+  .device-name {
+    font-family: 'Playfair Display', serif;
+    color: var(--gold); font-size: 1rem; letter-spacing: 3px;
+  }
+
+  .orb {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(201,168,76,0.9), rgba(139,105,20,0.6));
+    border: 1px solid var(--gold);
+    cursor: pointer; box-shadow: 0 0 14px rgba(201,168,76,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; transition: all 0.2s; user-select: none;
+  }
+  .orb.listening { animation: pulseAnim 1s ease-in-out infinite; box-shadow: 0 0 30px rgba(201,168,76,0.85); }
+  .orb.speaking  {
+    animation: speakAnim 0.4s ease-in-out infinite;
+    background: radial-gradient(circle at 35% 35%, rgba(107,26,42,0.9), rgba(70,15,25,0.8));
+    border-color: var(--burgundy); box-shadow: 0 0 28px rgba(107,26,42,0.6);
+  }
+
+  @keyframes pulseAnim { 0%,100%{transform:scale(1)}  50%{transform:scale(1.2)} }
+  @keyframes speakAnim { 0%,100%{transform:scale(1)}  50%{transform:scale(1.09)} }
+
+  .waveform {
+    display: flex; gap: 3px; align-items: center; height: 22px;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .waveform.active { opacity: 1; }
+  .wave-bar { width: 3px; background: var(--gold); border-radius: 2px; animation: waveAnim 0.8s ease-in-out infinite; }
+  .wave-bar:nth-child(1){animation-delay:0s;height:8px}
+  .wave-bar:nth-child(2){animation-delay:.1s;height:14px}
+  .wave-bar:nth-child(3){animation-delay:.2s;height:10px}
+  .wave-bar:nth-child(4){animation-delay:.3s;height:18px}
+  .wave-bar:nth-child(5){animation-delay:.2s;height:10px}
+  .wave-bar:nth-child(6){animation-delay:.1s;height:14px}
+  .wave-bar:nth-child(7){animation-delay:0s;height:8px}
+  @keyframes waveAnim { 0%,100%{height:4px} 50%{height:18px} }
+
+  /* Status bar */
+  .status-bar {
+    display: flex; align-items: center; gap: 8px;
+    color: rgba(240,230,200,0.5);
+    font-size: 0.74rem; margin-bottom: 8px; letter-spacing: 1px; min-height: 20px;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(201,168,76,0.35); flex-shrink: 0;
+  }
+  .status-dot.listening { background: #5dbb63; animation: pulseAnim 1s infinite; }
+  .status-dot.speaking  { background: var(--burgundy); animation: pulseAnim 0.6s infinite; }
+
+  /* Response panel */
+  .response-panel {
+    width: 100%;
+    background: var(--cream);
+    border-radius: 20px; border: 2px solid var(--gold);
+    padding: 22px 24px; position: relative;
+    box-shadow: 0 8px 40px var(--shadow), inset 0 1px 0 rgba(255,255,255,0.5);
+    min-height: 110px;
+  }
+  .response-panel::before {
+    content: ''; position: absolute;
+    top: -12px; left: 50%; transform: translateX(-50%);
+    width: 20px; height: 12px;
+    background: var(--cream); clip-path: polygon(50% 0%,0% 100%,100% 100%);
+  }
+  .response-panel::after {
+    content: ''; position: absolute;
+    top: -14px; left: 50%; transform: translateX(-50%);
+    width: 22px; height: 14px;
+    background: var(--gold); clip-path: polygon(50% 0%,0% 100%,100% 100%); z-index: -1;
+  }
+  .response-label {
+    font-size: 0.68rem; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--deep-gold); margin-bottom: 10px;
+    font-family: 'Playfair Display', serif;
+  }
+  .response-text {
+    font-style: italic; color: var(--brown);
+    line-height: 1.75; font-size: 0.97rem; min-height: 50px;
+  }
+  .response-text.typing::after {
+    content: '▋'; animation: blink 0.7s infinite;
+    color: var(--gold); font-style: normal;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .blessing {
+    margin-top: 12px;
+    font-family: 'Playfair Display', serif;
+    color: var(--deep-gold); font-size: 0.88rem; font-weight: 700;
+    text-align: right; opacity: 0; transition: opacity 0.6s;
+  }
+  .blessing.visible { opacity: 1; }
+
+  /* Input row */
+  .input-row {
+    width: 100%; display: flex; gap: 10px; align-items: center; margin: 14px 0;
+  }
+
+  .mic-btn {
+    width: 56px; height: 56px; flex-shrink: 0; border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), var(--deep-gold));
+    border: none; cursor: pointer; font-size: 22px;
+    box-shadow: 0 4px 18px rgba(201,168,76,0.35);
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mic-btn:hover:not(.disabled) { transform: scale(1.08); box-shadow: 0 6px 28px rgba(201,168,76,0.55); }
+  .mic-btn.listening {
+    background: linear-gradient(135deg, #a02030, #6b1a2a);
+    box-shadow: 0 4px 28px rgba(107,26,42,0.65);
+    animation: pulseAnim 1s ease-in-out infinite;
+  }
+  .mic-btn.disabled { opacity: 0.38; cursor: not-allowed; background: #2a1a10; box-shadow: none; }
+
+  .text-input-wrap { flex: 1; position: relative; }
+  .text-input {
+    width: 100%;
+    background: rgba(240,230,200,0.09);
+    border: 1px solid rgba(201,168,76,0.32);
+    border-radius: 28px; color: var(--parchment);
+    font-family: 'Lora', serif; font-size: 0.9rem;
+    padding: 12px 48px 12px 18px; outline: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .text-input::placeholder { color: rgba(240,230,200,0.32); }
+  .text-input:focus { border-color: var(--gold); background: rgba(240,230,200,0.13); }
+
+  .send-btn {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--gold); border: none; cursor: pointer;
+    font-size: 15px; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s;
+  }
+  .send-btn:hover { transform: translateY(-50%) scale(1.12); }
+
+  .mic-hint {
+    width: 100%; text-align: center;
+    color: rgba(240,230,200,0.38); font-size: 0.71rem;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    margin-top: -6px; margin-bottom: 6px; min-height: 14px;
+  }
+
+  /* Questions grid */
+  .section-title {
+    font-family: 'Playfair Display', serif; color: var(--gold);
+    font-size: 1.1rem; text-align: center; margin: 16px 0 12px; letter-spacing: 2px;
+  }
+  .questions-grid {
+    width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 24px;
+  }
+  .q-category {
+    grid-column: 1 / -1;
+    font-family: 'Playfair Display', serif; color: var(--parchment);
+    font-size: 0.71rem; letter-spacing: 3px; text-transform: uppercase;
+    margin-top: 8px; margin-bottom: 2px; opacity: 0.58;
+    border-bottom: 1px solid rgba(201,168,76,0.16); padding-bottom: 4px;
+  }
+  .q-btn {
+    background: rgba(240,230,200,0.055);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 10px; color: var(--parchment);
+    font-family: 'Lora', serif; font-size: 0.77rem;
+    padding: 9px 11px; cursor: pointer; text-align: left;
+    transition: all 0.18s; line-height: 1.4;
+  }
+  .q-btn:hover {
+    background: rgba(201,168,76,0.13); border-color: var(--gold);
+    color: var(--gold); transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(201,168,76,0.11);
+  }
+  .q-btn.active { background: rgba(201,168,76,0.2); border-color: var(--gold); color: var(--gold); }
+
+  footer {
+    margin-top: 16px; color: rgba(240,230,200,0.22);
+    font-size: 0.67rem; text-align: center; letter-spacing: 1px; padding-bottom: 20px;
+  }
+
+  @media(max-width:480px) {
+    .questions-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div style="font-size:1.6rem;margin-bottom:4px">✡️</div>
+    <div class="logo-text">HINDY</div>
+    <div class="decorative-line"></div>
+    <div class="tagline">The Frum Smart Assistant &nbsp;•&nbsp; Est. 5784 &nbsp;•&nbsp; Flatbush, Brooklyn</div>
+  </div>
+
+  <div id="infoBanner"></div>
+
+  <div class="device-wrap">
+    <div class="device" id="deviceEl">
+      <div class="device-face">
+        <div class="wig"></div>
+        <div class="face-emoji">🧕</div>
+      </div>
+      <div class="device-name">HINDY</div>
+      <div class="orb" id="orb">🎤</div>
+      <div class="waveform" id="waveform">
+        <div class="wave-bar"></div><div class="wave-bar"></div>
+        <div class="wave-bar"></div><div class="wave-bar"></div>
+        <div class="wave-bar"></div><div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Click a question, tap the mic, or type below</span>
+  </div>
+
+  <div class="response-panel">
+    <div class="response-label">✦ Hindy Says ✦</div>
+    <div class="response-text" id="responseText">
+      Nu, so vhat do you need already? Ask me something — I don't have all day, I have to start cooking for Shabbos.
+    </div>
+    <div class="blessing" id="blessing"></div>
+  </div>
+
+  <div class="input-row">
+    <button class="mic-btn" id="micBtn" title="Click to speak">🎤</button>
+    <div class="text-input-wrap">
+      <input class="text-input" id="textInput" type="text"
+        placeholder="Type a question for Hindy…" autocomplete="off" />
+      <button class="send-btn" id="sendBtn" title="Send">➤</button>
+    </div>
+  </div>
+  <div class="mic-hint" id="micHint">tap mic to speak • or type your question</div>
+
+  <div class="section-title">✦ Ask Hindy Anything ✦</div>
+
+  <div class="questions-grid" id="questionsGrid">
+    <div class="q-category">🕯️ Shabbat &amp; Yom Tov</div>
+    <button class="q-btn" data-key="shabbos_start">What time does Shabbos start?</button>
+    <button class="q-btn" data-key="shabbos_end">What time does Shabbos end?</button>
+    <button class="q-btn" data-key="candle_lighting">When do I light candles?</button>
+    <button class="q-btn" data-key="havdalah">What time is Havdalah?</button>
+    <button class="q-btn" data-key="yom_tov">When is the next Yom Tov?</button>
+
+    <div class="q-category">🙏 Zmanim — Prayer Times</div>
+    <button class="q-btn" data-key="shacharis">When is Shacharis today?</button>
+    <button class="q-btn" data-key="shema">Latest time for Shema?</button>
+    <button class="q-btn" data-key="mincha">When is Mincha?</button>
+    <button class="q-btn" data-key="maariv">When is Maariv tonight?</button>
+    <button class="q-btn" data-key="chatzos">What time is Chatzos?</button>
+    <button class="q-btn" data-key="sunrise">What time is sunrise today?</button>
+    <button class="q-btn" data-key="shul_mincha">When is Mincha at the shul?</button>
+
+    <div class="q-category">🌊 Mikvah</div>
+    <button class="q-btn" data-key="mikvah_location">Where is the closest mikvah?</button>
+    <button class="q-btn" data-key="mikvah_hours">What time does the mikvah open?</button>
+    <button class="q-btn" data-key="mikvah_appt">Do I need a mikvah appointment?</button>
+    <button class="q-btn" data-key="mikvah_chol">Is mikvah open on Chol HaMoed?</button>
+    <button class="q-btn" data-key="mikvah_phone">What's the mikvah phone number?</button>
+
+    <div class="q-category">🥩 Kosher Shopping</div>
+    <button class="q-btn" data-key="kosher_grocery">Where is a kosher grocery?</button>
+    <button class="q-btn" data-key="kosher_butcher">Is there a kosher butcher near me?</button>
+    <button class="q-btn" data-key="cholov_yisroel">Where can I get Cholov Yisroel?</button>
+    <button class="q-btn" data-key="kosher_restaurant">Is this restaurant kosher?</button>
+    <button class="q-btn" data-key="kosher_bakery">Where's the nearest kosher bakery?</button>
+
+    <div class="q-category">🕍 Community &amp; Parsha</div>
+    <button class="q-btn" data-key="nearest_shul">Where is the nearest shul?</button>
+    <button class="q-btn" data-key="parsha">What parsha is this Shabbos?</button>
+    <button class="q-btn" data-key="next_holiday">When is the next Jewish holiday?</button>
+    <button class="q-btn" data-key="greeting">Hindy, how are you?</button>
+  </div>
+
+  <!-- Download button -->
+  <button id="downloadBtn" onclick="downloadApp()" style="
+    margin: 4px 0 16px;
+    background: linear-gradient(135deg, #c9a84c, #8b6914);
+    border: none; border-radius: 28px;
+    color: #1a0f0a; font-family: 'Playfair Display', serif;
+    font-size: 0.95rem; font-weight: 700;
+    padding: 13px 32px; cursor: pointer; letter-spacing: 1px;
+    box-shadow: 0 4px 18px rgba(201,168,76,0.4);
+    transition: transform 0.15s, box-shadow 0.15s;
+  " onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+    ⬇️ &nbsp; Save Hindy to Your Device
+  </button>
+
+  <div style="color:rgba(240,230,200,0.4);font-size:0.72rem;text-align:center;margin-bottom:12px;letter-spacing:1px;">
+    Tap the button above → tap Share → Save to Files
+  </div>
+
+  <footer>✡️ &nbsp; Hindy v2.0 &nbsp;•&nbsp; Powered by Emunah &nbsp;•&nbsp; Not available Shabbos &nbsp; ✡️</footer>
+</div>
+
+<script>
+/* ═══════════════════════════ RESPONSES ═══════════════════════════ */
+var RESPONSES = {
+  greeting:          { text: "Oy, how am I? How should I be? My feet are killing me, I've been on them since five in the morning making kugel, my sheitel needs a blow-out, and my chavrusa didn't show up again. But other than that? Perfectly fine, thank you very much for asking.", blessing: "Baruch Hashem ✡️" },
+  shabbos_start:     { text: "Oy vey, you're asking me NOW? Shabbos comes in this Friday at 4:49 PM, candle lighting is 18 minutes before at 4:31 PM, and don't you DARE be late. I don't want to hear 'I didn't know' — that's what I'm here for! You should write it down. On paper. With a pen.", blessing: "Ken Ayna Hora 🧿" },
+  shabbos_end:       { text: "Shabbos ends Saturday night at 5:58 PM — that's when you see three stars, not two, not one and a half — THREE. And don't rush out the minute it's over, have a little Havdalah first. The week will still be there, I promise you.", blessing: "Baruch Hashem ✡️" },
+  candle_lighting:   { text: "Candle lighting is Friday at 4:31 PM, 18 minutes before shkiah. Some people do 40 minutes, some do 18 — ask your rav, not me, I'm just a device. But either way, GET READY BEFORE THEN because last week you were still in your housecoat at 4:25, and I saw everything.", blessing: "Ken Ayna Hora 🧿" },
+  havdalah:          { text: "Havdalah is tonight at 5:58 PM. You need wine or grape juice, a braided candle, and besomim — the spices. Don't use dried oregano again, that wasn't okay last time. And make sure the boys can hear, they're always disappearing right when you need them.", blessing: "Baruch Hashem ✡️" },
+  yom_tov:           { text: "The next Yom Tov is Purim, coming up Adar 14th. After that is Pesach, Seder night is April 12th and then again April 13th. You should start cleaning already, it's never too early. Actually it's probably a little late. Just start.", blessing: "Ken Ayna Hora 🧿" },
+  shacharis:         { text: "Vatikin Shacharis is at sunrise, which is 6:41 AM. The main minyan at the Flatbush shul is at 7:00 AM. There's also a later minyan at 8:30 for the... less motivated. I'm not naming names, but someone in this house knows who I'm talking about.", blessing: "Baruch Hashem ✡️" },
+  shema:             { text: "The latest time to say Shema this morning is 9:41 AM. That is the absolute last minute — not 9:42, not 9:45 because you needed to find your glasses. 9:41. I would set an alarm for 9:30 just to be safe. Several alarms. And maybe wake up earlier.", blessing: "Ken Ayna Hora 🧿" },
+  mincha:            { text: "Mincha Gedola — the earliest Mincha — is 12:35 PM. Mincha Ketana is at 3:54 PM. Most people daven somewhere between 4:00 and 4:30. Don't wait until the last minute, this isn't a grocery run, it's tefillah.", blessing: "Baruch Hashem ✡️" },
+  maariv:            { text: "Maariv tonight starts after nightfall at 6:12 PM. The shul has a minyan at 6:30 PM. If your husband says he'll be home right after — you know what, I'll believe it when I see it. But the zman is the zman.", blessing: "Ken Ayna Hora 🧿" },
+  chatzos:           { text: "Chatzos today — that's halachic midday — is at 12:17 PM. This is when you stop saying Tachanun if you're in shul, and also when it becomes forbidden to eat on a fast day. Very important. Also a good time to eat lunch if it's not a fast day.", blessing: "Baruch Hashem ✡️" },
+  sunrise:           { text: "Sunrise today — that's netz hachamah — is at 6:41 AM. Sunset, which we call shkiah, is at 4:49 PM. It gets dark so early now, oy, the winter is really something. Make sure the menorah is visible from the street. Not that Chanukah is now, I'm just saying.", blessing: "Ken Ayna Hora 🧿" },
+  shul_mincha:       { text: "The Friday afternoon Mincha at Khal Anshei Flatbush starts at 4:10 PM sharp. SHARP. Not 4:12. Not 'I'll be there in a minute.' The rav has been very clear. Also they need a tenth man so maybe call your brother-in-law already.", blessing: "Baruch Hashem ✡️" },
+  mikvah_location:   { text: "The closest mikvah to you in Flatbush is the Shulamis Mikvah on Ocean Parkway — walking distance, you have no excuse. In Boro Park it's the Beis Rivka Mikvah on 14th Avenue. In Williamsburg the Satmar ladies have their own, but you already knew that. Don't forget your bag!", blessing: "Ken Ayna Hora 🧿" },
+  mikvah_hours:      { text: "The Shulamis Mikvah opens at 7:00 PM on weeknights. On Friday nights they're open until 11 PM — they understand, it's been a whole week. They ask that you call ahead. You should call ahead. Why wouldn't you call ahead? Call ahead.", blessing: "Baruch Hashem ✡️" },
+  mikvah_appt:       { text: "Yes, you need an appointment — what are you thinking, you'll just show up? This isn't a sample sale. You call the mikvah lady, you make an appointment, you come prepared. The number is 718-555-0173. She's very nice but she's very busy. Be respectful. And tip.", blessing: "Ken Ayna Hora 🧿" },
+  mikvah_chol:       { text: "Yes, the mikvah IS open on Chol HaMoed — what a question! Life doesn't stop on Chol HaMoed, only the prohibition of melacha. They have special hours during Pesach and Sukkos, you should call to confirm. They work very hard, those mikvah ladies. Very hard.", blessing: "Baruch Hashem ✡️" },
+  mikvah_phone:      { text: "The Shulamis Mikvah phone number is 718-555-0173. The Beis Rivka Mikvah is 718-555-0284. Save both numbers in your phone — under 'Mikvah' not under anything cute, your children don't need to see something and have questions. Just 'Mikvah.' Or 'Taharas.'", blessing: "Ken Ayna Hora 🧿" },
+  kosher_grocery:    { text: "For kosher groceries in Flatbush you have Pomegranate on Coney Island Avenue — very fancy, maybe a little too fancy. Also Jerusalem Grocery and Mehadrin on Avenue J. In Boro Park there's a whole street of them. In Manhattan, Westside Market has a kosher section, but don't tell me you're shopping there.", blessing: "Baruch Hashem ✡️" },
+  kosher_butcher:    { text: "The best kosher butcher in Flatbush is Glatt Mart on Kings Highway — the flanken is beautiful, I'm not going to lie to you. Also Raskin's Fish Market if you need fish, which you should, it's much healthier. And no, the frozen supermarket chicken does NOT count. Fresh only.", blessing: "Ken Ayna Hora 🧿" },
+  cholov_yisroel:    { text: "For Cholov Yisroel dairy you need a specifically Cholov Yisroel store — not everything in the kosher store qualifies! In Flatbush, Seasons has a whole Cholov Yisroel section. Also the heimish stores on Avenue J. The Trader Joe's 'kosher' cheese? We don't talk about that.", blessing: "Baruch Hashem ✡️" },
+  kosher_restaurant: { text: "You're asking if a specific restaurant is kosher? Which one? I can't read your mind — I'm an assistant, not a navi. In general: if it doesn't have a visible hashgacha certificate on the wall, you don't eat there. Period. Look up certifications on the OU, OK, Star-K, or Kof-K websites. Do your research!", blessing: "Ken Ayna Hora 🧿" },
+  kosher_bakery:     { text: "For kosher bakeries open before Shabbos — and you need to GO EARLY, everything good is gone by noon — there's Coney Island Bake Shop, and the famous Strauss Bakery on Avenue M. Also Weiss Bakery in Boro Park, their babka is worth the schlep. Don't buy the plastic-wrapped rugelach, you deserve better.", blessing: "Baruch Hashem ✡️" },
+  nearest_shul:      { text: "The nearest shul to you is Khal Anshei Flatbush on East 9th Street — very nice rav, very nice kiddush. There's also the Young Israel on Ocean Parkway if you're more modern, and Congregation Bais Yisroel on Avenue L for the yeshivish crowd. Pick a shul and be consistent! You should have a shul!", blessing: "Ken Ayna Hora 🧿" },
+  parsha:            { text: "This Shabbos we're reading Parshas Mishpatim — the laws, the civil code, all the practical commandments. Very important parsha. You'll notice your husband falls asleep during the Torah reading around verse 47 — this happens every year. You should review it Friday night at the table instead of talking about your sister-in-law.", blessing: "Baruch Hashem ✡️" },
+  next_holiday:      { text: "The next Jewish holiday coming up is Purim — Adar 14th, which falls on Thursday March 13th this year. You need: costumes, mishloach manos, matonos l'evyonim charity, and the Megillah reading. Start the shalach manos already, don't leave it to the last week like every other year. And make hamantaschen from scratch, please.", blessing: "Ken Ayna Hora 🧿" }
+};
+
+/* ═══════════════════════════ KEYWORD MAP ═══════════════════════════ */
+var KEYWORDS = {
+  shabbos_start:     ['shabbos start','shabbat start','shabbos begin','friday start','shabbos time','when shabbat','when shabbos','time shabbos','what time shabbos'],
+  shabbos_end:       ['shabbos end','shabbat end','shabbos over','motzei','after shabbos','shabbos finish'],
+  candle_lighting:   ['candle','light candles','candlelighting','when light'],
+  havdalah:          ['havdalah','havdala'],
+  yom_tov:           ['yom tov','next yom','upcoming yom'],
+  shacharis:         ['shacharis','shacharit','morning prayer','morning minyan','shachrit'],
+  shema:             ['shema','latest shema','deadline shema'],
+  mincha:            ['mincha','afternoon prayer','afternoon prayers'],
+  maariv:            ['maariv','evening prayer','evening minyan','night prayer'],
+  chatzos:           ['chatzos','chatzot','midday','halachic noon'],
+  sunrise:           ['sunrise','sunset','netz','shkiah','dawn'],
+  shul_mincha:       ['shul mincha','mincha shul','synagogue mincha','mincha at shul'],
+  mikvah_location:   ['mikvah location','where mikvah','closest mikvah','find mikvah','mikvah near'],
+  mikvah_hours:      ['mikvah hours','mikvah open','when mikvah','mikvah time'],
+  mikvah_appt:       ['mikvah appointment','appointment mikvah','need appointment','mikvah book'],
+  mikvah_chol:       ['chol hamoed','chol haMoed','mikvah holiday'],
+  mikvah_phone:      ['mikvah phone','mikvah number','call mikvah','mikvah contact'],
+  kosher_grocery:    ['kosher grocery','grocery store','kosher store','kosher shop','kosher food'],
+  kosher_butcher:    ['butcher','kosher meat','glatt','fleishig','meat store'],
+  cholov_yisroel:    ['cholov yisroel','cholov','dairy','milk kosher'],
+  kosher_restaurant: ['kosher restaurant','restaurant kosher','hashgacha','is it kosher','restaurant certif'],
+  kosher_bakery:     ['bakery','kosher bakery','challah','rugelach','babka'],
+  nearest_shul:      ['nearest shul','shul near','synagogue near','where shul','find shul','local shul'],
+  parsha:            ['parsha','parshas','torah portion','this week torah','weekly parsha'],
+  next_holiday:      ['next holiday','upcoming holiday','next jewish','jewish holiday'],
+  greeting:          ['how are you','hello hindy','hi hindy','hey hindy','how do you feel','good morning','good evening']
+};
+
+/* ═══════════════════════════ STATE ═══════════════════════════ */
+var isSpeaking  = false;
+var isListening = false;
+var recognition = null;
+var typeTimer   = null;
+
+var hasRecognition = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+var isSecure = (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+var micAvailable = hasRecognition && isSecure;
+
+/* ═══════════════════════════ INIT ═══════════════════════════ */
+window.addEventListener('load', function() {
+
+  // Show banner if mic not available
+  var banner = document.getElementById('infoBanner');
+  if (!hasRecognition) {
+    banner.style.display = 'block';
+    banner.innerHTML = '<strong>Voice not supported:</strong> Use Chrome or Edge for voice input. You can still type questions below!';
+    disableMic('No voice support — type below');
+  } else if (!isSecure) {
+    banner.style.display = 'block';
+    banner.innerHTML = '<strong>Mic needs a web server:</strong> Voice recognition only works on https:// or localhost.<br>To enable voice: serve this file via a local server, or host it online. <em>Typing works perfectly right now!</em>';
+    disableMic('Voice needs https:// — type below ↓');
+  }
+
+  // Wire question buttons (event delegation — no inline onclick)
+  document.getElementById('questionsGrid').addEventListener('click', function(e) {
+    var btn = e.target.closest('.q-btn');
+    if (!btn) return;
+    var key = btn.dataset.key;
+    if (key) { highlightBtn(btn); triggerResponse(key); }
+  });
+
+  // Device / orb click
+  document.getElementById('orb').addEventListener('click', function(e) {
+    e.stopPropagation(); handleMicClick();
+  });
+  document.getElementById('deviceEl').addEventListener('click', handleMicClick);
+
+  // Main mic button
+  document.getElementById('micBtn').addEventListener('click', handleMicClick);
+
+  // Text input
+  document.getElementById('sendBtn').addEventListener('click', handleTextSubmit);
+  document.getElementById('textInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') handleTextSubmit();
+  });
+
+  // Preload voices
+  if (window.speechSynthesis) {
+    window.speechSynthesis.getVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = function() { window.speechSynthesis.getVoices(); };
+    }
+  }
+
+  // Welcome
+  setTimeout(function() {
+    typeAndSpeak(
+      "Nu, shalom! I'm Hindy, your personal frum assistant. Ask me about Shabbos times, zmanim, de mikvah, or kosher stores. Click a button, type a question, or tap de microphone. Vhat, you need a personal invitation?",
+      "Baruch Hashem ✡️"
+    );
+  }, 600);
+});
+
+/* ═══════════════════════════ HELPERS ═══════════════════════════ */
+function disableMic(hintText) {
+  var mb = document.getElementById('micBtn');
+  mb.classList.add('disabled');
+  mb.title = hintText;
+  document.getElementById('micHint').textContent = hintText;
+}
+
+function matchInput(text) {
+  var lower = text.toLowerCase().trim();
+  for (var key in KEYWORDS) {
+    var kws = KEYWORDS[key];
+    for (var i = 0; i < kws.length; i++) {
+      if (lower.indexOf(kws[i]) !== -1) return key;
+    }
+  }
+  return null;
+}
+
+function handleTextSubmit() {
+  var input = document.getElementById('textInput');
+  var text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  var key = matchInput(text);
+  if (key) {
+    triggerResponse(key);
+  } else {
+    typeAndSpeak(
+      '"' + text + '"? Vhat is dat even? I didn\'t understand you — speak clearly! Try asking about Shabbos times, zmanim, de mikvah, or kosher stores. And maybe be a little more specific, I\'m not a mind reader.',
+      "Ken Ayna Hora 🧿"
+    );
+  }
+}
+
+function triggerResponse(key) {
+  var data = RESPONSES[key];
+  if (!data) return;
+  typeAndSpeak(data.text, data.blessing);
+}
+
+function highlightBtn(btn) {
+  var btns = document.querySelectorAll('.q-btn');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+  btn.classList.add('active');
+  setTimeout(function() { btn.classList.remove('active'); }, 2200);
+}
+
+/* ═══════════════════════════ TYPEWRITER + SPEAK ═══════════════════════════ */
+function typeAndSpeak(text, blessing) {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  isSpeaking = false;
+  if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+
+  var textEl     = document.getElementById('responseText');
+  var blessingEl = document.getElementById('blessing');
+
+  blessingEl.classList.remove('visible');
+  blessingEl.textContent = '';
+  textEl.textContent = '';
+  textEl.classList.add('typing');
+
+  var i = 0;
+  typeTimer = setInterval(function() {
+    if (i < text.length) {
+      textEl.textContent = text.slice(0, i + 1);
+      i++;
+    } else {
+      clearInterval(typeTimer); typeTimer = null;
+      textEl.classList.remove('typing');
+      setTimeout(function() {
+        blessingEl.textContent = blessing;
+        blessingEl.classList.add('visible');
+      }, 350);
+    }
+  }, 15);
+
+  speakText(text + ' ' + blessing.replace(/[✡️🧿]/g, ''));
+}
+
+/* ═══════════════════════════ TTS ═══════════════════════════ */
+function speakText(raw) {
+  if (!window.speechSynthesis) return;
+
+  var t = raw
+    .replace(/\bwhat\b/gi,  'vhat')
+    .replace(/\bwhy\b/gi,   'vy')
+    .replace(/\bwhere\b/gi, 'vhere')
+    .replace(/\bwhen\b/gi,  'vhen')
+    .replace(/\bwith\b/gi,  'vit')
+    .replace(/\bthe\b/gi,   'de')
+    .replace(/\bthis\b/gi,  'dis')
+    .replace(/\bthat\b/gi,  'dat')
+    .replace(/\bthey\b/gi,  'dey')
+    .replace(/\bthink\b/gi, 'tink');
+
+  var utt = new SpeechSynthesisUtterance(t);
+  utt.rate = 0.88; utt.pitch = 1.22; utt.volume = 1;
+
+  var voices = window.speechSynthesis.getVoices();
+  var female = null;
+  for (var i = 0; i < voices.length; i++) {
+    var n = voices[i].name;
+    if (/samantha|karen|victoria|fiona|moira|tessa|female/i.test(n)) { female = voices[i]; break; }
+  }
+  if (!female) for (var j = 0; j < voices.length; j++) {
+    if (voices[j].lang && voices[j].lang.indexOf('en') === 0) { female = voices[j]; break; }
+  }
+  if (female) utt.voice = female;
+
+  utt.onstart = function() { isSpeaking = true;  setStatus('speaking'); };
+  utt.onend   = function() { isSpeaking = false; setStatus('idle'); };
+  utt.onerror = function() { isSpeaking = false; setStatus('idle'); };
+
+  window.speechSynthesis.speak(utt);
+}
+
+/* ═══════════════════════════ MIC ═══════════════════════════ */
+function handleMicClick() {
+  if (isSpeaking) {
+    window.speechSynthesis.cancel();
+    isSpeaking = false; setStatus('idle'); return;
+  }
+  if (!micAvailable) {
+    document.getElementById('textInput').focus(); return;
+  }
+  if (isListening) { stopListening(); } else { startListening(); }
+}
+
+function startListening() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  // Explicitly request permission first
+  navigator.mediaDevices.getUserMedia({ audio: true })
+    .then(function(stream) {
+      // Stop the stream immediately — we just needed the permission grant
+      stream.getTracks().forEach(function(t) { t.stop(); });
+
+      recognition = new SR();
+      recognition.lang = 'en-US';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = function() {
+        isListening = true;
+        setStatus('listening');
+        document.getElementById('micHint').textContent = '🔴 listening — speak now!';
+      };
+
+      recognition.onresult = function(e) {
+        var transcript = e.results[0][0].transcript;
+        isListening = false;
+        setStatus('idle');
+        document.getElementById('micHint').textContent = 'Heard: "' + transcript + '"';
+        setTimeout(function() {
+          document.getElementById('micHint').textContent = 'tap mic to speak • or type your question';
+        }, 3500);
+
+        var key = matchInput(transcript);
+        if (key) {
+          triggerResponse(key);
+        } else {
+          typeAndSpeak(
+            '"' + transcript + '"? Vhat is dat? I didn\'t quite understand — try asking about Shabbos times, zmanim, de mikvah, or kosher stores! Maybe speak a little clearer.',
+            "Ken Ayna Hora 🧿"
+          );
+        }
+      };
+
+      recognition.onerror = function(e) {
+        isListening = false;
+        setStatus('idle');
+        var msgs = {
+          'not-allowed':   'Mic permission denied! Allow microphone in your browser settings.',
+          'no-speech':     'I heard nothing! Nu, speak up already!',
+          'network':       'Network error — try again.',
+          'audio-capture': 'No microphone found!'
+        };
+        var msg = msgs[e.error] || ('Mic error: ' + e.error);
+        document.getElementById('micHint').textContent = msg;
+        setTimeout(function() {
+          document.getElementById('micHint').textContent = 'tap mic to speak • or type your question';
+        }, 4000);
+      };
+
+      recognition.onend = function() {
+        isListening = false;
+        document.getElementById('micBtn').classList.remove('listening');
+        document.getElementById('orb').classList.remove('listening');
+        if (!isSpeaking) setStatus('idle');
+      };
+
+      recognition.start();
+    })
+    .catch(function(err) {
+      isListening = false;
+      setStatus('idle');
+      var msg = 'Microphone blocked! Allow mic access in your browser, or type your question.';
+      if (err.name === 'NotFoundError') msg = 'No microphone found — type your question below!';
+      document.getElementById('micHint').textContent = msg;
+      setTimeout(function() {
+        document.getElementById('micHint').textContent = 'tap mic to speak • or type your question';
+      }, 5000);
+    });
+}
+
+function stopListening() {
+  if (recognition) { try { recognition.stop(); } catch(e) {} }
+  isListening = false; setStatus('idle');
+}
+
+/* ═══════════════════════════ DOWNLOAD ═══════════════════════════ */
+function downloadApp() {
+  // iOS Safari blocks invisible <a> download clicks.
+  // Instead we open the raw HTML in a new tab as plain text —
+  // Safari will then offer "Share → Save to Files" natively.
+  var html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+  // Try the standard download link first (works on desktop Chrome/Firefox)
+  try {
+    var blob = new Blob([html], { type: 'text/html' });
+    var url  = URL.createObjectURL(blob);
+    var a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'hindy-app.html';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 3000);
+  } catch(e) {}
+
+  // iPad / iOS fallback: open as a data URI in a new tab
+  // User sees the raw HTML, taps Share → Save to Files
+  setTimeout(function() {
+    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) {
+      showSaveInstructions(html);
+    }
+  }, 400);
+}
+
+function showSaveInstructions(html) {
+  // Build a full-screen overlay with copy-able instructions + the raw code
+  var overlay = document.createElement('div');
+  overlay.style.cssText = [
+    'position:fixed','inset:0','z-index:9999',
+    'background:#1a0f0a','overflow-y:auto',
+    'padding:24px','font-family:Lora,Georgia,serif'
+  ].join(';');
+
+  overlay.innerHTML = [
+    '<div style="max-width:600px;margin:0 auto">',
+
+    '<h2 style="color:#c9a84c;font-family:Playfair Display,serif;margin-bottom:8px;font-size:1.4rem">',
+    '✡️ Save Hindy to Your iPad</h2>',
+
+    '<p style="color:#f0e6c8;font-size:0.9rem;line-height:1.65;margin-bottom:20px">',
+    'Safari on iPad blocks automatic file saves. Here are <strong style="color:#c9a84c">two easy options:</strong></p>',
+
+    '<div style="background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:12px;padding:18px;margin-bottom:16px">',
+    '<p style="color:#c9a84c;font-family:Playfair Display,serif;font-weight:700;margin-bottom:10px">Option A — Copy &amp; Paste (easiest)</p>',
+    '<ol style="color:#f0e6c8;font-size:0.85rem;line-height:1.8;padding-left:20px">',
+    '<li>Tap the gold box below to select all the code</li>',
+    '<li>Tap <strong>Copy</strong></li>',
+    '<li>Open the <strong>Notes</strong> app → New note → Paste</li>',
+    '<li>Go to <strong>netlify.com/drop</strong> — tap the upload zone</li>',
+    '<li>Actually — skip to Option B, it\'s faster ☟</li>',
+    '</ol></div>',
+
+    '<div style="background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.4);border-radius:12px;padding:18px;margin-bottom:20px">',
+    '<p style="color:#c9a84c;font-family:Playfair Display,serif;font-weight:700;margin-bottom:10px">Option B — Email it to yourself (recommended)</p>',
+    '<ol style="color:#f0e6c8;font-size:0.85rem;line-height:1.8;padding-left:20px">',
+    '<li>Tap <strong style="color:#c9a84c">Open Mail Draft</strong> below</li>',
+    '<li>Send the email to yourself</li>',
+    '<li>Open it on any computer</li>',
+    '<li>Save the attachment as <code style="color:#c9a84c">hindy-app.html</code></li>',
+    '<li>Drag it to <strong>netlify.com/drop</strong> — done!</li>',
+    '</ol></div>',
+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">',
+
+    '<button onclick="doEmailSelf()" style="',
+    'flex:1;min-width:140px;',
+    'background:linear-gradient(135deg,#c9a84c,#8b6914);',
+    'border:none;border-radius:24px;color:#1a0f0a;',
+    'font-family:Playfair Display,serif;font-weight:700;',
+    'font-size:0.9rem;padding:12px 20px;cursor:pointer;letter-spacing:1px">',
+    '📧 Open Mail Draft</button>',
+
+    '<button onclick="this.parentNode.parentNode.parentNode.remove()" style="',
+    'flex:1;min-width:140px;',
+    'background:rgba(240,230,200,0.1);',
+    'border:1px solid rgba(201,168,76,0.4);border-radius:24px;color:#f0e6c8;',
+    'font-family:Playfair Display,serif;',
+    'font-size:0.9rem;padding:12px 20px;cursor:pointer">',
+    '← Back to Hindy</button>',
+
+    '</div>',
+
+    '<p style="color:#c9a84c;font-family:Playfair Display,serif;font-weight:700;margin-bottom:8px;font-size:0.85rem">',
+    'Or copy the raw code manually:</p>',
+
+    '<textarea id="rawCodeBox" readonly style="',
+    'width:100%;height:160px;',
+    'background:#0d0704;border:1px solid rgba(201,168,76,0.3);border-radius:8px;',
+    'color:#f0e6c8;font-family:monospace;font-size:0.7rem;',
+    'padding:10px;resize:vertical" onclick="this.select()">',
+    escapeHtml(html),
+    '</textarea>',
+
+    '<button onclick="copyCode()" style="',
+    'margin-top:8px;width:100%;',
+    'background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.4);',
+    'border-radius:8px;color:#c9a84c;font-family:Playfair Display,serif;',
+    'font-size:0.85rem;padding:10px;cursor:pointer">',
+    '📋 Copy All Code</button>',
+
+    '<p id="copyConfirm" style="color:#5dbb63;text-align:center;margin-top:8px;font-size:0.8rem;display:none">',
+    'Copied! Now paste into a text editor and save as hindy-app.html</p>',
+
+    '</div>'
+  ].join('');
+
+  document.body.appendChild(overlay);
+
+  // Store html for email function
+  window._hindyHtml = html;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function copyCode() {
+  var box = document.getElementById('rawCodeBox');
+  box.select();
+  try {
+    document.execCommand('copy');
+    document.getElementById('copyConfirm').style.display = 'block';
+  } catch(e) {
+    // iOS 16+ — use clipboard API
+    navigator.clipboard && navigator.clipboard.writeText(window._hindyHtml || box.value)
+      .then(function() { document.getElementById('copyConfirm').style.display = 'block'; });
+  }
+}
+
+function doEmailSelf() {
+  // Opens Mail with the full HTML pasted into the body
+  // User sends to themselves, downloads attachment on desktop
+  var subject = encodeURIComponent('Hindy App - hindy-app.html');
+  var body    = encodeURIComponent(
+    'Save the content below as hindy-app.html and upload to netlify.com/drop\n\n' +
+    '--- HINDY APP CODE BELOW ---\n\n' +
+    (window._hindyHtml || '')
+  );
+  window.location.href = 'mailto:?subject=' + subject + '&body=' + body;
+}
+
+/* ═══════════════════════════ STATUS ═══════════════════════════ */
+function setStatus(state) {
+  var dot      = document.getElementById('statusDot');
+  var txt      = document.getElementById('statusText');
+  var orb      = document.getElementById('orb');
+  var waveform = document.getElementById('waveform');
+  var micBtn   = document.getElementById('micBtn');
+
+  dot.className     = 'status-dot';
+  orb.className     = 'orb';
+  waveform.className = 'waveform';
+  micBtn.classList.remove('listening');
+
+  if (state === 'listening') {
+    dot.classList.add('listening');
+    txt.textContent = 'Hindy is listening… (oy, vhat now?)';
+    orb.classList.add('listening');
+    micBtn.classList.add('listening');
+    micBtn.textContent = '⏹';
+  } else if (state === 'speaking') {
+    dot.classList.add('speaking');
+    txt.textContent = 'Hindy is talking… (of course she is)';
+    orb.classList.add('speaking');
+    waveform.classList.add('active');
+    micBtn.textContent = '⏹';
+  } else {
+    txt.textContent = 'Click a question, tap the mic, or type below';
+    if (!micBtn.classList.contains('disabled')) micBtn.textContent = '🎤';
+  }
+}
+</script>
+</body>
+</html>
